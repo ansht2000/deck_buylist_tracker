@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deck tracker</title>
+<meta name="claude:search" content="A tracker for collecting the cards for Pokémon TCG decks you want to build. You paste deck lists from Pokémon TCG Live, tap plus and minus as you find copies in your collection, and see what each deck still needs, with a combined shopping list for TCGplayer Mass Entry. Sage green paper look with grids of card pockets that fill in, like a deck registration sheet or a collection checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EAF1EA;
+  --sheet:#F7FAF5;
+  --ink:#163024;
+  --ink-soft:#4F6B5D;
+  --rule:#C6D5CA;
+  --leaf:#2E8B4F;
+  --bloom:#B82A5F;
+  --bloom-soft:#FAE0EA;
+  --press:#DCE7DE;
+  --scrim:rgba(14,32,23,.45);
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#12231A;
+    --sheet:#1A3024;
+    --ink:#E3EEE6;
+    --ink-soft:#A1BAAA;
+    --rule:#2D4838;
+    --leaf:#4FBF75;
+    --bloom:#FF7AA6;
+    --bloom-soft:#40202D;
+    --press:#244033;
+    --scrim:rgba(0,0,0,.6);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#12231A;
+  --sheet:#1A3024;
+  --ink:#E3EEE6;
+  --ink-soft:#A1BAAA;
+  --rule:#2D4838;
+  --leaf:#4FBF75;
+  --bloom:#FF7AA6;
+  --bloom-soft:#40202D;
+  --press:#244033;
+  --scrim:rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none !important}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Barlow Semi Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  font-size:1.0625rem;
+  line-height:1.45;
+  -webkit-text-size-adjust:100%;
+}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:2.5px solid var(--bloom);outline-offset:2px}
+.cond{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif}
+
+/* Header */
+claude-header.top{
+  display:flex;align-items:center;gap:.75rem;
+  max-width:46rem;margin:0 auto;padding:1.1rem 1.25rem .3rem;
+  --claude-font-family:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;
+  --claude-color:var(--ink);
+  --claude-background:transparent;
+}
+.titlebox{flex:1;min-width:0}
+.back{
+  display:inline-flex;align-items:center;gap:.15rem;margin:0 0 .1rem -.2rem;
+  color:var(--ink-soft);font-weight:600;font-size:.98rem;text-decoration:none;
+}
+.back:hover{color:var(--ink)}
+.back svg{width:1.1rem;height:1.1rem}
+.top h1{
+  margin:0;
+  font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  font-weight:700;font-size:1.75rem;line-height:1.1;overflow-wrap:anywhere;
+}
+
+main{max-width:46rem;margin:0 auto;padding:0 1.25rem 4rem}
+.save{margin:0 0 .5rem;font-size:.9rem;color:var(--ink-soft)}
+.lede{margin:.25rem 0 1rem;max-width:38rem}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;min-height:2.6rem;padding:.45rem 1.1rem;border-radius:999px;
+  border:1.5px solid var(--ink);font-weight:600;font-size:1rem;text-decoration:none;color:var(--ink);background:transparent;line-height:1.2;
+}
+.btn:hover{background:var(--press)}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn.primary:hover{opacity:.88}
+.btn.danger{background:var(--bloom);border-color:var(--bloom);color:var(--paper)}
+.btn:disabled{opacity:.35}
+.link{
+  border:0;background:none;padding:.3rem .1rem;font-size:.98rem;font-weight:600;
+  color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;white-space:nowrap;
+}
+.link:hover{color:var(--ink)}
+.link.warn{color:var(--bloom)}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.85rem;align-items:center}
+.note{font-size:.95rem;color:var(--ink-soft)}
+
+/* Segmented controls */
+.seg{display:flex;flex-wrap:wrap;gap:.4rem}
+.seg button{
+  border:1.5px solid var(--ink);background:transparent;
+  border-radius:999px;padding:.3rem .95rem;font-weight:600;font-size:1rem;line-height:1.3;
+}
+.seg button:hover{background:var(--press)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.tabs{margin-top:.5rem}
+.about{margin:.6rem 0 1rem;color:var(--ink-soft);max-width:38rem}
+
+/* Deck index */
+.tiles{list-style:none;margin:1.25rem 0 1.25rem;padding:0}
+.tile a{display:block;color:inherit;text-decoration:none;padding:.85rem 0 1rem;border-top:2.5px solid var(--ink)}
+.tile:last-child a{border-bottom:1px solid var(--rule)}
+.tile h2{margin:0;font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:700;font-size:1.75rem;line-height:1.1}
+.tile a:hover h2{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.mini{display:grid;grid-template-columns:repeat(32,1fr);gap:2px;margin:.55rem 0 .45rem;max-width:34rem}
+.mini span{aspect-ratio:5/7;border-radius:1.5px;border:1px solid var(--bloom);opacity:.6}
+.mini span.have{background:var(--leaf);border-color:var(--leaf);opacity:1}
+.tile .meta{color:var(--ink-soft)}
+.tile .meta strong{color:var(--ink);font-weight:600}
+
+/* Binder page: one pocket per copy */
+.binder{background:var(--sheet);border:1.5px solid var(--rule);border-radius:12px;padding:1rem 1rem .85rem}
+.slots{display:grid;grid-template-columns:repeat(16,1fr);gap:5px}
+.slot{aspect-ratio:5/7;border-radius:3px;border:1.5px dashed var(--bloom);opacity:.75}
+.slot.have{background:var(--leaf);border:1.5px solid var(--leaf);opacity:1}
+.slot.just{animation:pop .28s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.55)}to{transform:scale(1)}}
+.summary{margin:.85rem 0 0;font-size:1.3rem;line-height:1.3;font-weight:500}
+.summary strong{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:700;font-size:1.5rem;font-variant-numeric:tabular-nums}
+
+.filters{margin:1.75rem 0 .5rem;align-items:center}
+.filters .label{font-weight:600;margin-right:.2rem}
+
+/* Card rows */
+.captions,.card{
+  display:grid;
+  grid-template-columns:2.5rem minmax(0,1fr) 11.75rem 4.75rem;
+  grid-template-areas:"need info ctrl status";
+  column-gap:1rem;align-items:center;
+}
+.captions{margin-top:1rem;font-size:.85rem;color:var(--ink-soft)}
+.captions span:first-child{text-align:center}
+.captions span:last-child{text-align:right}
+.cat{margin-top:1.4rem}
+.cat h2,.sect h2{
+  margin:0 0 .15rem;
+  font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  font-weight:700;font-size:1.9rem;line-height:1.1;
+  border-bottom:2.5px solid var(--ink);padding-bottom:.2rem;
+  display:flex;align-items:baseline;gap:.55rem;flex-wrap:wrap;
+}
+.cat h2 .n{font-family:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;font-weight:500;font-size:1rem;color:var(--ink-soft)}
+.cat ul{list-style:none;margin:0;padding:0}
+.card{padding:.7rem 0;border-bottom:1px solid var(--rule)}
+.need{
+  grid-area:need;text-align:center;
+  font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  font-weight:700;font-size:1.7rem;line-height:1;font-variant-numeric:tabular-nums;
+}
+.info{grid-area:info;display:flex;flex-direction:column;min-width:0}
+.name{font-weight:600;font-size:1.12rem;line-height:1.25;overflow-wrap:anywhere}
+.ver,.spread{font-size:.93rem;color:var(--ink-soft);line-height:1.35}
+.spread{color:var(--ink)}
+.find{font-size:.93rem;color:var(--bloom);font-weight:600;text-underline-offset:2px;align-self:flex-start}
+.ctrl{grid-area:ctrl;display:flex;align-items:center;gap:.5rem}
+.stepper{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
+.stepper button{
+  width:2.35rem;height:2.35rem;border:0;background:transparent;
+  font-size:1.35rem;font-weight:600;line-height:1;display:grid;place-items:center;
+}
+.stepper button:hover:not(:disabled){background:var(--press)}
+.stepper button:disabled{opacity:.3}
+.stepper output{min-width:2.1rem;text-align:center;font-weight:700;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.ctrl .link:disabled{visibility:hidden}
+.status{grid-area:status;text-align:right;font-weight:700;white-space:nowrap}
+.buy{display:inline-block;background:var(--bloom-soft);color:var(--bloom);border-radius:5px;padding:.15rem .5rem}
+.got{display:inline-flex;align-items:center;gap:.25rem;color:var(--leaf)}
+.got svg{width:1.05rem;height:1.05rem}
+.card.complete .name{color:var(--ink-soft)}
+.empty{margin:1.25rem 0;padding:1rem;border:1.5px dashed var(--rule);border-radius:10px;color:var(--ink-soft)}
+
+/* Sections below the cards */
+.sect{margin-top:2.75rem}
+.sect > p{margin:.45rem 0 .8rem;max-width:38rem}
+.list{
+  margin:0;padding:.9rem 1rem;background:var(--sheet);border:1.5px solid var(--rule);border-radius:10px;
+  font:inherit;font-size:1.05rem;line-height:1.55;white-space:pre-wrap;user-select:all;-webkit-user-select:all;overflow-x:auto;
+}
+.lists{list-style:none;margin:0;padding:0}
+.lists li{display:flex;align-items:center;gap:.75rem;padding:.6rem 0;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.lists .lname{font-weight:600;flex:1;min-width:8rem}
+.lists .lcount{color:var(--ink-soft)}
+.copied{font-size:.95rem;color:var(--ink-soft)}
+
+/* Dialog */
+dialog{
+  border:1.5px solid var(--rule);border-radius:14px;background:var(--paper);color:var(--ink);
+  padding:1.25rem 1.25rem 1.1rem;width:min(36rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:auto;
+}
+dialog::backdrop{background:var(--scrim)}
+dialog h2{margin:0 0 .25rem;font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:700;font-size:1.7rem;line-height:1.1}
+dialog p{margin:.4rem 0}
+.field{display:block;margin:.85rem 0 0}
+.field span{display:block;font-weight:600;margin-bottom:.25rem}
+.field input,.field textarea{
+  width:100%;font:inherit;color:var(--ink);background:var(--sheet);
+  border:1.5px solid var(--rule);border-radius:8px;padding:.55rem .7rem;
+}
+.field textarea{font-size:.98rem;line-height:1.45;resize:vertical;min-height:12rem}
+.field input:focus,.field textarea:focus{border-color:var(--ink);outline:none}
+.field input:focus-visible,.field textarea:focus-visible{outline:2.5px solid var(--bloom);outline-offset:1px}
+.preview{margin-top:.6rem;font-size:.98rem}
+.preview .bad{color:var(--bloom)}
+.dlg-err{color:var(--bloom);font-weight:600}
+
+@media (max-width:600px){
+  claude-header.top{padding:1rem 1rem .25rem}
+  .top h1{font-size:1.5rem}
+  main{padding:0 1rem 3rem}
+  .captions{display:none}
+  .card{
+    grid-template-columns:2.1rem minmax(0,1fr) auto;
+    grid-template-areas:"need info info" "need ctrl status";
+    row-gap:.5rem;column-gap:.75rem;
+  }
+  .need{align-self:start;padding-top:.1rem}
+  .slots{gap:3px}
+  .binder{padding:.8rem .8rem .75rem}
+  .summary{font-size:1.15rem}
+  .tile h2{font-size:1.55rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .slot.just{animation:none}
+}
+</style>
+</head>
+<body>
+<claude-header class="top">
+  <div class="titlebox">
+    <a class="back" id="back" href="#" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>All decks</a>
+    <h1 id="title">Deck tracker</h1>
+  </div>
+</claude-header>
+
+<main>
+  <p class="save" id="save" role="status"></p>
+
+  <!-- Home: every deck -->
+  <div id="home" hidden>
+    <p class="lede">Paste deck lists from Pokémon TCG Live, then count the copies you already have. Each deck keeps its own counts, so a card you set aside for one deck isn’t counted toward another.</p>
+    <ul class="tiles" id="tiles"></ul>
+    <p class="empty" id="home-empty" hidden>No decks yet. Add one by pasting a deck list exported from Pokémon TCG Live.</p>
+    <button class="btn primary" id="add-deck" type="button">Add a deck</button>
+
+    <section class="sect" aria-labelledby="all-shop-title">
+      <h2 id="all-shop-title">Shopping list for every deck</h2>
+      <p id="all-shop-note"></p>
+      <pre class="list" id="all-shop-list"></pre>
+      <div class="actions">
+        <button class="btn primary" id="all-copy" type="button">Copy list</button>
+        <a class="btn" href="https://www.tcgplayer.com/massentry" target="_blank" rel="noopener">Open TCGplayer Mass Entry</a>
+        <span class="copied" id="all-copied" role="status"></span>
+      </div>
+      <p class="note">Mass Entry matches cards by name. Trainers and Energy can be any printing, but for Pokémon, check the set and number shown in each deck before you buy.</p>
+    </section>
+
+    <section class="sect" aria-labelledby="data-title">
+      <h2 id="data-title">Move your data</h2>
+      <p>Copy your decks and counts as text, then load them in another browser or in your own copy of this page.</p>
+      <div class="actions">
+        <button class="btn" id="export" type="button">Copy my data</button>
+        <button class="btn" id="import" type="button">Load data</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- One deck -->
+  <div id="deck" hidden>
+    <div class="seg tabs" id="tabs" role="group" aria-label="Which list to build"></div>
+    <p class="about" id="about"></p>
+
+    <section class="binder" aria-label="Progress">
+      <div class="slots" id="slots" aria-hidden="true"></div>
+      <p class="summary" id="summary"></p>
+    </section>
+
+    <div class="seg filters" id="filters" role="group" aria-label="Which cards to show">
+      <span class="label">Show</span>
+    </div>
+
+    <div class="captions" aria-hidden="true"><span>Need</span><span>Card</span><span>You have</span><span>To buy</span></div>
+    <div id="cats"></div>
+    <p class="empty" id="empty" hidden></p>
+
+    <section class="sect" aria-labelledby="shop-title">
+      <h2 id="shop-title">Shopping list</h2>
+      <p id="shop-note"></p>
+      <pre class="list" id="shop-list"></pre>
+      <div class="actions">
+        <button class="btn primary" id="copy" type="button">Copy list</button>
+        <a class="btn" href="https://www.tcgplayer.com/massentry" target="_blank" rel="noopener">Open TCGplayer Mass Entry</a>
+        <span class="copied" id="copied" role="status"></span>
+      </div>
+      <p class="note">Mass Entry matches cards by name. Trainers and Energy can be any printing, but for Pokémon, check the set and number above before you buy.</p>
+    </section>
+
+    <section class="sect" aria-labelledby="lists-title">
+      <h2 id="lists-title">Lists in this deck</h2>
+      <p>Add another version of the deck to collect enough cards to build any one of them.</p>
+      <ul class="lists" id="lists"></ul>
+      <div class="actions">
+        <button class="btn" id="add-list" type="button">Add another list</button>
+        <button class="btn" id="rename" type="button">Rename deck</button>
+      </div>
+      <div class="actions">
+        <button class="link" id="reset" type="button">Set counts to zero</button>
+        <button class="link warn" id="delete" type="button">Delete deck</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlg-title"></dialog>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------------------------------------------------------------- constants
+  var KEY = "deck-tracker-v2";
+  var OLD_KEY = "venusaur-tracker-counts-v1";
+  var PREFS = "deck-tracker-prefs-v2";
+  var SEED_ID = "venusaur";
+  var CAT_ORDER = ["pokemon", "trainer", "energy", "other"];
+  var CAT_LABEL = {pokemon:"Pokémon", trainer:"Trainer", energy:"Energy", other:"Other cards"};
+  var ENERGY_TYPES = {G:"Grass", R:"Fire", W:"Water", L:"Lightning", P:"Psychic", F:"Fighting", D:"Darkness", M:"Metal", Y:"Fairy", N:"Dragon", C:"Colorless"};
+  var CHECK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  // The deck this tracker started with, so earlier counts carry over.
+  var V_POKE = "4 Teal Mask Ogerpon ex TWM 25\n2 Bulbasaur MEG 1\n2 Ivysaur MEG 2\n2 Mega Venusaur ex MEG 3\n1 Celebi MEG 12\n";
+  var V_TAIL = "1 Regigigas PRE 86\n1 Fezandipiti ex SFA 38\n1 Meowth ex POR 62\n";
+  var V_TR = "4 Lillie's Determination MEG 119\n2 Boss's Orders MEG 114\n1 Dawn PFL 87\n1 Judge SVI 176\n";
+  var V_TR2 = "4 Bug Catching Set TWM 143\n4 Ultra Ball MEG 131\n";
+  var V_TR3 = "2 Night Stretcher SFA 61\n1 Energy Retrieval SVI 171\n1 Scoop Up Cyclone TWM 162\n1 Air Balloon BLK 79\n3 Forest of Vitality MEG 117\n";
+  var SEED = {
+    name:"Mega Venusaur ex",
+    lists:[
+      {name:"List 1", text:"Pokémon: 15\n" + V_POKE + "1 Genesect PFL 8\n" + V_TAIL + "\nTrainer: 28\n" + V_TR + "1 Briar SCR 132\n" + V_TR2 + "3 Tera Orb SSP 189\n" + V_TR3 + "\nEnergy: 17\n16 Basic {G} Energy SVE 1\n1 Growing Grass Energy POR 86"},
+      {name:"List 2", text:"Pokémon: 15\n" + V_POKE + "1 Tapu Bulu\n" + V_TAIL + "\nTrainer: 28\n" + V_TR + V_TR2 + "4 Tera Orb SSP 189\n" + V_TR3 + "\nEnergy: 17\n17 Basic {G} Energy SVE 1"},
+      {name:"List 3", text:"Pokémon: 15\n" + V_POKE + "1 Genesect PFL 8\n" + V_TAIL + "\nTrainer: 28\n" + V_TR + V_TR2 + "4 Tera Orb SSP 189\n" + V_TR3 + "\nEnergy: 17\n17 Basic {G} Energy SVE 1"},
+      {name:"List 4", text:"Pokémon: 16\n" + V_POKE + "1 Genesect PFL 8\n" + V_TAIL + "1 Flutter Mane TEF 78\n\nTrainer: 27\n" + V_TR + V_TR2 + "3 Tera Orb SSP 189\n" + V_TR3 + "\nEnergy: 17\n16 Basic {G} Energy SVE 1\n1 Growing Grass Energy POR 86"}
+    ],
+    notes:{
+      "teal mask ogerpon ex":"Teal Dance ability", "bulbasaur":"Bind Down attack", "ivysaur":"Razor Leaf attack",
+      "mega venusaur ex":"Solar Transfer ability", "celebi":"Traverse Time attack", "genesect":"Bug's Cannon attack",
+      "tapu bulu":"Wood Hammer attack", "regigigas":"Jewel Breaker attack", "fezandipiti ex":"Flip the Script ability",
+      "meowth ex":"Last-Ditch Catch ability", "flutter mane":"Midnight Fluttering ability"
+    }
+  };
+  var OLD_IDS = {
+    "ogerpon":"Teal Mask Ogerpon ex", "bulbasaur":"Bulbasaur", "ivysaur":"Ivysaur", "mega-venusaur":"Mega Venusaur ex",
+    "celebi":"Celebi", "genesect":"Genesect", "tapu-bulu":"Tapu Bulu", "regigigas":"Regigigas", "fezandipiti":"Fezandipiti ex",
+    "meowth":"Meowth ex", "flutter-mane":"Flutter Mane", "lillie":"Lillie's Determination", "boss":"Boss's Orders",
+    "dawn":"Dawn", "judge":"Judge", "briar":"Briar", "bug-catching-set":"Bug Catching Set", "ultra-ball":"Ultra Ball",
+    "tera-orb":"Tera Orb", "night-stretcher":"Night Stretcher", "energy-retrieval":"Energy Retrieval",
+    "scoop-up-cyclone":"Scoop Up Cyclone", "air-balloon":"Air Balloon", "forest-of-vitality":"Forest of Vitality",
+    "grass-energy":"Basic Grass Energy", "growing-grass":"Growing Grass Energy"
+  };
+
+  // ---------------------------------------------------------------- helpers
+  function el(tag, cls, text){
+    var e = document.createElement(tag);
+    if(cls) e.className = cls;
+    if(text != null) e.textContent = text;
+    return e;
+  }
+  function norm(s){ return String(s).toLowerCase().replace(/\u2019/g, "'").replace(/\s+/g, " ").trim(); }
+  function slug(s){
+    return String(s).toLowerCase().replace(/[\u2019']/g, "").replace(/é/g, "e")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "card";
+  }
+  function pretty(s){ return String(s).replace(/'/g, "\u2019"); }
+  function joinWords(a){
+    if(a.length < 2) return a.join("");
+    return a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+  }
+  function plural(n, one, many){ return n + " " + (n === 1 ? one : (many || one + "s")); }
+  function newId(){ return "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  // ---------------------------------------------------------------- deck list parsing (Pokémon TCG Live export format)
+  function cleanName(n){
+    return n.replace(/\{([GRWLPFDMYNC])\}/g, function(m, t){ return ENERGY_TYPES[t]; })
+      .replace(/\u2019/g, "'").replace(/\s+/g, " ").trim();
+  }
+  function parseList(text){
+    var cat = null, map = {}, order = [], bad = [], total = 0;
+    var counts = {pokemon:0, trainer:0, energy:0, other:0};
+    String(text || "").split(/\r?\n/).forEach(function(raw){
+      var line = raw.replace(/\u00a0/g, " ").trim().replace(/^[*\u2022]\s*/, "");
+      if(!line) return;
+      var h = line.match(/^(pok[eé]mon|trainers?|energy|energies)\s*[:\-]?\s*\(?\s*\d*\s*\)?\s*$/i);
+      if(h){
+        var w = h[1].toLowerCase().charAt(0);
+        cat = w === "p" ? "pokemon" : w === "t" ? "trainer" : "energy";
+        return;
+      }
+      if(/^total\b/i.test(line)) return;
+      var m = line.match(/^(\d{1,3})\s*x?\s+(.+)$/i);
+      if(!m){ bad.push(line); return; }
+      var qty = parseInt(m[1], 10), rest = m[2].trim(), name = rest, set = "", num = "";
+      var s = rest.match(/^(.+?)\s+([A-Z][A-Z0-9]{1,4}(?:-[A-Z0-9]{1,4})?)\s+([A-Z]{0,5}\d{1,4}[a-z]?)$/);
+      if(s){ name = s[1]; set = s[2]; num = s[3].replace(/^0+(?=\d)/, ""); }
+      else{
+        var e = rest.match(/^(.+?Energy)\s+Energy\s+\d+$/i);
+        if(e) name = e[1];
+      }
+      name = cleanName(name);
+      if(!name || qty < 1){ bad.push(line); return; }
+      var c = cat || (/\bEnergy$/i.test(name) ? "energy" : "other");
+      var basic = name.match(/^Basic (\w+) Energy$/i);
+      var buy = basic ? basic[1] + " Energy" : name;
+      var strict = (c === "pokemon" || c === "other") && set;
+      var key = slug(name) + (strict ? "~" + slug(set) + "-" + slug(num) : "");
+      if(!map[key]){
+        map[key] = {key:key, name:name, buy:buy, cat:c, set:strict ? set : "", num:strict ? num : "", qty:0};
+        order.push(key);
+      }
+      map[key].qty += qty;
+      total += qty;
+      counts[c] += qty;
+    });
+    return {cards:order.map(function(k){ return map[k]; }), total:total, counts:counts, bad:bad};
+  }
+  function describeParse(r){
+    if(!r.total) return "";
+    var parts = [];
+    CAT_ORDER.forEach(function(c){ if(r.counts[c]) parts.push(r.counts[c] + " " + (c === "other" ? "other" : CAT_LABEL[c])); });
+    return "Found " + plural(r.total, "card") + ": " + joinWords(parts) + ".";
+  }
+
+  // Merge a deck's lists: each card needs the most copies any one list uses.
+  function mergeDeck(deck){
+    var sig = JSON.stringify(deck.lists);
+    if(deck._m && deck._sig === sig) return deck._m;
+    var map = {}, order = [], totals = [];
+    deck.lists.forEach(function(l, i){
+      var p = parseList(l.text);
+      totals.push(p.total);
+      p.cards.forEach(function(c){
+        var m = map[c.key];
+        if(!m){
+          m = map[c.key] = {key:c.key, name:c.name, buy:c.buy, cat:c.cat, set:c.set, num:c.num, counts:deck.lists.map(function(){ return 0; }), idx:order.length};
+          order.push(c.key);
+        }
+        m.counts[i] += c.qty;
+      });
+    });
+    var cards = order.map(function(k){ return map[k]; });
+    cards.forEach(function(c){ c.max = Math.max.apply(null, c.counts); });
+    cards.sort(function(a, b){ return (CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat)) || (a.idx - b.idx); });
+    Object.defineProperty(deck, "_m", {value:{cards:cards, totals:totals}, writable:true, configurable:true, enumerable:false});
+    Object.defineProperty(deck, "_sig", {value:sig, writable:true, configurable:true, enumerable:false});
+    return deck._m;
+  }
+  function targetOf(deck){ return deck.lists.length > 1 && deck.target >= 0 && deck.target < deck.lists.length ? deck.target : -1; }
+  function needOf(card, t){ return t < 0 ? card.max : (card.counts[t] || 0); }
+  function haveOf(deck, card){ return Math.min(card.max, deck.have[card.key] || 0); }
+  function stats(deck){
+    var m = mergeDeck(deck), t = targetOf(deck), total = 0, got = 0;
+    m.cards.forEach(function(c){ var n = needOf(c, t); total += n; got += Math.min(haveOf(deck, c), n); });
+    return {total:total, got:got, left:total - got};
+  }
+  function verText(deck, c){
+    var note = deck.notes && deck.notes[norm(c.name)];
+    note = note ? pretty(note) : "";
+    if(c.cat === "pokemon" || c.cat === "other"){
+      var where = c.set ? c.set + " " + c.num : "";
+      if(note && where) return note + ", " + where;
+      return note || where || "No set listed";
+    }
+    return note ? note + ", any printing" : "Any printing";
+  }
+  function spread(deck, c){
+    if(deck.lists.length < 2 || c.counts.every(function(n){ return n === c.counts[0]; })) return "";
+    var groups = {};
+    c.counts.forEach(function(n, i){ if(n > 0){ (groups[n] = groups[n] || []).push(deck.lists[i].name); } });
+    return Object.keys(groups).map(Number).sort(function(a, b){ return a - b; }).map(function(n){
+      return n + " in " + joinWords(groups[n]);
+    }).join("; ");
+  }
+
+  // ---------------------------------------------------------------- state
+  // deck: {id, name, lists:[{name,text}], have:{key:n}, target, notes, created, persisted}
+  var state = {decks:{}, seedDismissed:false};
+  var filter = "all";
+  var seedCache = null, oldHaveSrc = null;
+
+  function sanitizeDeck(id, v){
+    if(!v || typeof v !== "object") return null;
+    if(typeof id !== "string" || !/^[a-z0-9]{1,40}$/.test(id)) return null;
+    var lists = Array.isArray(v.lists) ? v.lists.filter(function(l){ return l && typeof l.text === "string"; }).slice(0, 12).map(function(l, i){
+      return {name:typeof l.name === "string" && l.name.trim() ? l.name.trim().slice(0, 60) : "List " + (i + 1), text:l.text.slice(0, 20000)};
+    }) : [];
+    if(!lists.length) return null;
+    var have = {};
+    if(v.have && typeof v.have === "object"){
+      Object.keys(v.have).forEach(function(k){
+        var n = Math.floor(Number(v.have[k]) || 0);
+        if(/^[a-z0-9~\-]{1,200}$/.test(k) && n >= 0) have[k] = Math.min(999, n);
+      });
+    }
+    var notes = {};
+    if(v.notes && typeof v.notes === "object"){
+      Object.keys(v.notes).forEach(function(k){ if(typeof v.notes[k] === "string") notes[k] = v.notes[k].slice(0, 120); });
+    }
+    return {
+      id:id,
+      name:typeof v.name === "string" && v.name.trim() ? v.name.trim().slice(0, 80) : "Untitled deck",
+      lists:lists, have:have,
+      target:Number.isInteger(v.target) ? v.target : -1,
+      notes:notes,
+      created:Number(v.created) || 0,
+      persisted:false
+    };
+  }
+  function serialize(deck){
+    return {name:deck.name, lists:deck.lists.map(function(l){ return {name:l.name, text:l.text}; }), have:Object.assign({}, deck.have), target:deck.target, notes:Object.assign({}, deck.notes || {}), created:deck.created};
+  }
+
+  function seedDeck(){
+    if(state.seedDismissed || state.decks[SEED_ID]) return null;
+    if(!seedCache){
+      seedCache = {id:SEED_ID, name:SEED.name, lists:SEED.lists.map(function(l){ return {name:l.name, text:l.text}; }), have:{}, target:-1, notes:Object.assign({}, SEED.notes), created:0, persisted:false, virtual:true};
+      applyOldHave();
+    }
+    return seedCache;
+  }
+  function applyOldHave(){
+    if(!oldHaveSrc || !seedCache) return;
+    var byName = {};
+    mergeDeck(seedCache).cards.forEach(function(c){ byName[norm(c.name)] = c; });
+    Object.keys(oldHaveSrc).forEach(function(oid){
+      var c = OLD_IDS[oid] && byName[norm(OLD_IDS[oid])];
+      if(c) seedCache.have[c.key] = Math.min(c.max, oldHaveSrc[oid]);
+    });
+  }
+  function setOldHave(m){ oldHaveSrc = m; if(seedCache) applyOldHave(); }
+
+  function allDecks(){
+    var out = Object.keys(state.decks).map(function(k){ return state.decks[k]; });
+    var s = seedDeck();
+    if(s) out.push(s);
+    return out.sort(function(a, b){ return (a.created - b.created) || a.name.localeCompare(b.name); });
+  }
+  function findDeck(id){ return state.decks[id] || (id === SEED_ID ? seedDeck() : null); }
+
+  // ---------------------------------------------------------------- browser storage
+  function loadLocal(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw){
+        var obj = JSON.parse(raw);
+        if(obj && obj.decks){
+          Object.keys(obj.decks).forEach(function(id){
+            var d = sanitizeDeck(id, obj.decks[id]);
+            if(d){ d.persisted = !!obj.decks[id].persisted; state.decks[id] = d; }
+          });
+        }
+        state.seedDismissed = !!(obj && obj.seedDismissed);
+      }else{
+        var old = JSON.parse(localStorage.getItem(OLD_KEY) || "null");
+        if(old && typeof old === "object"){
+          var m = {};
+          Object.keys(old).forEach(function(k){ var n = Math.floor(Number(old[k]) || 0); if(n > 0) m[k] = n; });
+          setOldHave(m);
+        }
+      }
+    }catch(e){}
+    try{
+      var p = JSON.parse(localStorage.getItem(PREFS) || "null");
+      if(p && (p.filter === "all" || p.filter === "buy" || p.filter === "done")) filter = p.filter;
+    }catch(e){}
+  }
+  function saveLocal(){
+    try{
+      var decks = {};
+      Object.keys(state.decks).forEach(function(id){
+        var s = serialize(state.decks[id]);
+        s.persisted = !!state.decks[id].persisted;
+        decks[id] = s;
+      });
+      localStorage.setItem(KEY, JSON.stringify({decks:decks, seedDismissed:state.seedDismissed}));
+    }catch(e){}
+  }
+  function savePrefs(){ try{ localStorage.setItem(PREFS, JSON.stringify({filter:filter})); }catch(e){} }
+
+  // ---------------------------------------------------------------- Claude account storage (only when this page runs inside Claude)
+  var saveEl = document.getElementById("save");
+  var STATUS = {
+    connecting:"Loading your saved decks\u2026",
+    slow:"Can\u2019t reach your saved decks yet. Changes are kept in this browser until it connects.",
+    cloud:"Saved to your Claude account, so your decks follow you to your phone or computer.",
+    local:"Saved in this browser.",
+    lost:"Saving to your account stopped. Changes are kept in this browser for now.",
+    full:"Your account storage for this page is full. Changes are kept in this browser."
+  };
+  function setStatus(k){ saveEl.textContent = STATUS[k] || ""; }
+
+  var cloud = null, cloudReady = false, unsub = null, slowTimer = null;
+  var writes = {};
+
+  function W(docId){
+    return writes[docId] || (writes[docId] = {timer:null, inflight:false, again:false, retried:false, full:false, have:new Set(), target:false, del:false});
+  }
+  function dirty(w){ return !!(w.full || w.have.size || w.target || w.del); }
+  function busy(docId){ var w = writes[docId]; return !!(w && (w.timer || w.inflight || dirty(w))); }
+  function schedule(docId, delay){
+    var w = W(docId);
+    clearTimeout(w.timer);
+    w.timer = setTimeout(function(){ w.timer = null; flush(docId); }, delay);
+  }
+  function commit(docId, delay){ if(cloud && cloudReady) schedule(docId, delay == null ? 450 : delay); }
+
+  function flush(docId){
+    var w = writes[docId];
+    if(!w || !cloud || !cloudReady) return;
+    if(w.inflight){ w.again = true; return; }
+    if(!dirty(w)) return;
+    var ref = cloud.col.doc(docId), p;
+    var snap = {full:w.full, have:new Set(w.have), target:w.target, del:w.del};
+    w.full = false; w.have.clear(); w.target = false; w.del = false;
+    if(docId === "settings"){
+      p = ref.set({seedDismissed:!!state.seedDismissed});
+    }else{
+      var deck = state.decks[docId.slice(5)];
+      if(!deck){
+        p = ref.delete();
+      }else if(snap.full || !deck.persisted){
+        p = ref.set(serialize(deck));
+      }else{
+        var patch = {};
+        if(snap.have.size){
+          patch.have = {};
+          snap.have.forEach(function(k){ patch.have[k] = deck.have[k] || 0; });
+        }
+        if(snap.target) patch.target = deck.target;
+        p = ref.update(patch);
+      }
+    }
+    w.inflight = true;
+    p.then(function(){
+      w.inflight = false; w.retried = false;
+      if(docId !== "settings"){
+        var d = state.decks[docId.slice(5)];
+        if(d && !d.persisted){ d.persisted = true; saveLocal(); }
+      }
+      if(w.again || dirty(w)){ w.again = false; flush(docId); }
+    }, function(e){
+      w.inflight = false;
+      if(snap.full) w.full = true;
+      snap.have.forEach(function(k){ w.have.add(k); });
+      if(snap.target) w.target = true;
+      if(snap.del) w.del = true;
+      if(e && e.code === "unavailable" && !w.retried){
+        w.retried = true;
+        setTimeout(function(){ flush(docId); }, 700 + Math.random() * 900);
+        return;
+      }
+      dropCloud(e && e.code === "quota_exceeded" ? "full" : "lost");
+    });
+  }
+
+  function dropCloud(statusKey){
+    if(unsub){ try{ unsub(); }catch(e){} }
+    unsub = null; cloud = null; cloudReady = false;
+    clearTimeout(slowTimer);
+    setStatus(statusKey);
+  }
+
+  function onSnapshot(snap){
+    if(!cloud) return;
+    var serverDecks = new Set(), oldHave = {}, hasOld = false, serverDismissed = false;
+    snap.docs.forEach(function(d){
+      var id = d.id, v = d.data() || {};
+      if(id === "settings"){
+        if(v.seedDismissed){ serverDismissed = true; state.seedDismissed = true; }
+        return;
+      }
+      if(id.indexOf("deck-") === 0){
+        var did = id.slice(5);
+        serverDecks.add(did);
+        if(busy(id)) return;
+        var deck = sanitizeDeck(did, v);
+        if(deck){ deck.persisted = true; state.decks[did] = deck; }
+        return;
+      }
+      if(OLD_IDS[id]){
+        var n = Math.floor(Number(v.have) || 0);
+        if(n > 0){ oldHave[id] = n; hasOld = true; }
+      }
+    });
+    if(hasOld) setOldHave(oldHave);
+    if(!snap.metadata.fromCache){
+      Object.keys(state.decks).forEach(function(did){
+        if(serverDecks.has(did) || busy("deck-" + did)) return;
+        if(state.decks[did].persisted) delete state.decks[did];   // deleted on another device
+        else W("deck-" + did).full = true;                         // so far only in this browser
+      });
+      if(state.seedDismissed && !serverDismissed) W("settings").full = true;
+      if(!cloudReady){
+        cloudReady = true;
+        clearTimeout(slowTimer);
+        setStatus("cloud");
+      }
+      Object.keys(writes).forEach(function(k){ if(dirty(writes[k]) && !writes[k].inflight) schedule(k, 0); });
+    }
+    saveLocal();
+    render();
+  }
+
+  async function connect(){
+    if(!window.claude || typeof window.claude.use !== "function"){ setStatus("local"); return; }
+    setStatus("connecting");
+    slowTimer = setTimeout(function(){ if(!cloudReady) setStatus("slow"); }, 10000);
+    var user = null, db = null, uid = null;
+    try{
+      var res = await Promise.all([window.claude.use("user"), window.claude.use("db")]);
+      user = res[0]; db = res[1];
+      uid = user ? await user.id() : null;
+    }catch(e){ user = null; db = null; }
+    if(!user || !db || !uid){ clearTimeout(slowTimer); setStatus("local"); return; }
+    var col;
+    try{ col = db.collection("data/users/" + uid); }
+    catch(e){ clearTimeout(slowTimer); setStatus("local"); return; }
+    cloud = {col:col};
+    unsub = col.onSnapshot(onSnapshot, function(){ dropCloud("lost"); });
+  }
+
+  // ---------------------------------------------------------------- changes
+  function materialize(deck){
+    if(deck.virtual){
+      delete deck.virtual;
+      state.decks[deck.id] = deck;
+      seedCache = null;
+      W("deck-" + deck.id).full = true;
+    }
+    return deck;
+  }
+  function changedDeck(deck, kind, key){
+    materialize(deck);
+    var w = W("deck-" + deck.id);
+    if(kind === "full") w.full = true;
+    else if(kind === "have") w.have.add(key);
+    else if(kind === "target") w.target = true;
+    saveLocal();
+    commit("deck-" + deck.id);
+  }
+  function setHave(deckId, key, n){
+    var deck = findDeck(deckId);
+    if(!deck) return;
+    var card = mergeDeck(deck).cards.filter(function(c){ return c.key === key; })[0];
+    if(!card) return;
+    n = Math.max(0, Math.min(card.max, n));
+    if((deck.have[key] || 0) === n) return;
+    deck.have[key] = n;
+    changedDeck(deck, "have", key);
+    render();
+  }
+  function setTarget(deckId, t){
+    var deck = findDeck(deckId);
+    if(!deck || targetOf(deck) === t) return;
+    deck.target = t;
+    changedDeck(deck, "target");
+    prevFilled = null;
+    render();
+  }
+  function addDeck(name, listName, text){
+    var id = newId();
+    state.decks[id] = {id:id, name:name, lists:[{name:listName, text:text}], have:{}, target:-1, notes:{}, created:Date.now(), persisted:false};
+    W("deck-" + id).full = true;
+    saveLocal();
+    commit("deck-" + id, 0);
+    location.hash = "deck-" + id;
+  }
+  function deleteDeck(deck){
+    if(deck.id === SEED_ID){
+      state.seedDismissed = true;
+      W("settings").full = true;
+      commit("settings", 0);
+      seedCache = null;
+    }
+    if(!deck.virtual){
+      delete state.decks[deck.id];
+      W("deck-" + deck.id).del = true;
+      commit("deck-" + deck.id, 0);
+    }
+    saveLocal();
+    location.hash = "";
+    render();
+  }
+
+  // ---------------------------------------------------------------- copying
+  async function copyText(text){
+    try{ await navigator.clipboard.writeText(text); return true; }catch(e){}
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", "");
+    ta.style.position = "fixed"; ta.style.opacity = "0"; ta.style.top = "0";
+    (dlg.open ? dlg : document.body).appendChild(ta);
+    ta.select();
+    var ok = false;
+    try{ ok = document.execCommand("copy"); }catch(e){}
+    ta.remove();
+    return ok;
+  }
+  function wireCopy(btn, listEl, statusEl){
+    btn.addEventListener("click", async function(){
+      var ok = await copyText(listEl.textContent);
+      if(ok){ statusEl.textContent = "Copied"; }
+      else{
+        statusEl.textContent = "Couldn\u2019t copy automatically. The list is selected, so copy it from there.";
+        var r = document.createRange(); r.selectNodeContents(listEl);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      }
+      clearTimeout(btn._t);
+      btn._t = setTimeout(function(){ statusEl.textContent = ""; }, 4000);
+    });
+  }
+  function shoppingLines(decks){
+    var agg = {}, order = [];
+    decks.forEach(function(deck){
+      var t = targetOf(deck);
+      mergeDeck(deck).cards.forEach(function(c){
+        var b = Math.max(0, needOf(c, t) - haveOf(deck, c));
+        if(!b) return;
+        if(!agg[c.buy]){ agg[c.buy] = {n:0, cat:c.cat, i:order.length}; order.push(c.buy); }
+        agg[c.buy].n += b;
+      });
+    });
+    order.sort(function(a, b){ return (CAT_ORDER.indexOf(agg[a].cat) - CAT_ORDER.indexOf(agg[b].cat)) || (agg[a].i - agg[b].i); });
+    var count = 0;
+    var lines = order.map(function(k){ count += agg[k].n; return agg[k].n + " " + k; });
+    return {lines:lines, count:count};
+  }
+
+  // ---------------------------------------------------------------- dialog
+  var dlg = document.getElementById("dlg");
+  function closeDialog(){ try{ dlg.close(); }catch(e){ dlg.removeAttribute("open"); } }
+  function openDialog(o){
+    dlg.replaceChildren();
+    var h = el("h2", null, o.title); h.id = "dlg-title";
+    dlg.appendChild(h);
+    if(o.body) dlg.appendChild(el("p", null, o.body));
+    var inputs = {};
+    (o.fields || []).forEach(function(f){
+      var lab = el("label", "field");
+      lab.appendChild(el("span", null, f.label));
+      var inp = f.area ? el("textarea") : el("input");
+      if(!f.area){ inp.type = "text"; inp.autocomplete = "off"; }
+      else{ inp.spellcheck = false; inp.rows = 12; }
+      inp.value = f.value || "";
+      if(f.placeholder) inp.placeholder = f.placeholder;
+      if(f.readonly) inp.readOnly = true;
+      lab.appendChild(inp);
+      dlg.appendChild(lab);
+      inputs[f.id] = inp;
+    });
+    var prev = null;
+    if(o.preview){ prev = el("div", "preview"); prev.setAttribute("aria-live", "polite"); dlg.appendChild(prev); }
+    var err = el("p", "dlg-err"); err.hidden = true; err.setAttribute("role", "alert");
+    dlg.appendChild(err);
+    var row = el("div", "actions");
+    var ok = el("button", "btn " + (o.danger ? "danger" : "primary"), o.submit); ok.type = "button";
+    var cancel = el("button", "btn", o.cancel || "Cancel"); cancel.type = "button";
+    row.append(ok, cancel);
+    dlg.appendChild(row);
+
+    function refresh(){
+      if(!prev) return;
+      var r = parseList(inputs.text.value);
+      prev.replaceChildren();
+      if(r.total){
+        var line = describeParse(r);
+        if(r.total !== 60) line += " Most decks are 60 cards.";
+        prev.appendChild(el("p", null, line));
+      }else if(inputs.text.value.trim()){
+        prev.appendChild(el("p", "bad", "No cards found yet. Each line should start with a number, like \u201c4 Ultra Ball MEG 131\u201d."));
+      }
+      if(r.bad.length){
+        prev.appendChild(el("p", "bad", "Skipped " + plural(r.bad.length, "line") + " it couldn\u2019t read: " + r.bad.slice(0, 3).join("; ") + (r.bad.length > 3 ? "\u2026" : "")));
+      }
+      ok.disabled = !r.total;
+    }
+    if(prev){ inputs.text.addEventListener("input", refresh); refresh(); }
+
+    ok.addEventListener("click", async function(){
+      var vals = {};
+      Object.keys(inputs).forEach(function(k){ vals[k] = inputs[k].value; });
+      var res = await o.onSubmit(vals);
+      if(typeof res === "string"){ err.textContent = res; err.hidden = false; return; }
+      closeDialog();
+    });
+    cancel.addEventListener("click", closeDialog);
+    try{ dlg.showModal(); }catch(e){ dlg.setAttribute("open", ""); }
+    var first = dlg.querySelector("input:not([readonly]),textarea:not([readonly])");
+    if(o.selectAll && inputs[o.selectAll]){ inputs[o.selectAll].focus(); inputs[o.selectAll].select(); }
+    else (first || ok).focus();
+  }
+
+  var PASTE_HINT = "Pokémon: 15\n4 Teal Mask Ogerpon ex TWM 25\n2 Bulbasaur MEG 1\n\u2026\nTrainer: 28\n4 Ultra Ball MEG 131\n\u2026";
+
+  // ---------------------------------------------------------------- rendering
+  var homeEl = document.getElementById("home");
+  var deckEl = document.getElementById("deck");
+  var titleEl = document.getElementById("title");
+  var backEl = document.getElementById("back");
+  var view = {deckId:null, sig:null, rows:{}};
+  var prevFilled = null;
+  var lastRoute = null;
+
+  function render(){
+    var m = location.hash.match(/^#deck-([a-z0-9]{1,40})$/);
+    var deck = m ? findDeck(m[1]) : null;
+    var route = deck ? "deck-" + deck.id : "home";
+    if(route !== lastRoute){ window.scrollTo(0, 0); prevFilled = null; lastRoute = route; }
+    if(deck) renderDeck(deck); else renderHome();
+  }
+
+  function renderHome(){
+    view.deckId = null;
+    homeEl.hidden = false; deckEl.hidden = true; backEl.hidden = true;
+    titleEl.textContent = "Deck tracker";
+    document.title = "Deck tracker";
+
+    var decks = allDecks();
+    var tiles = document.getElementById("tiles");
+    tiles.replaceChildren();
+    decks.forEach(function(deck){
+      var st = stats(deck), t = targetOf(deck), merged = mergeDeck(deck);
+      var li = el("li", "tile");
+      var a = el("a");
+      a.href = "#deck-" + deck.id;
+      a.appendChild(el("h2", null, deck.name));
+      var mini = el("div", "mini");
+      mini.setAttribute("aria-hidden", "true");
+      merged.cards.forEach(function(c){
+        var need = needOf(c, t), have = haveOf(deck, c);
+        for(var i = 0; i < need; i++){ var s = el("span"); if(i < have) s.className = "have"; mini.appendChild(s); }
+      });
+      a.appendChild(mini);
+      var meta = el("p", "meta");
+      meta.style.margin = "0";
+      meta.appendChild(el("strong", null, st.got + " of " + st.total));
+      var tail = " cards. " + (st.left ? st.left + " to buy." : "Ready to build.");
+      if(deck.lists.length > 1) tail += t < 0 ? " Covering all " + deck.lists.length + " lists." : " Building " + deck.lists[t].name + ".";
+      meta.appendChild(document.createTextNode(tail));
+      a.appendChild(meta);
+      li.appendChild(a);
+      tiles.appendChild(li);
+    });
+    document.getElementById("home-empty").hidden = decks.length > 0;
+
+    var shop = shoppingLines(decks);
+    var note = document.getElementById("all-shop-note");
+    var list = document.getElementById("all-shop-list");
+    var copy = document.getElementById("all-copy");
+    if(shop.lines.length){
+      note.textContent = plural(shop.count, "card") + " still needed across " + plural(decks.length, "deck") + ". Cards that more than one deck needs are added together, since each deck gets its own copies.";
+      list.textContent = shop.lines.join("\n");
+      list.hidden = false; copy.disabled = false;
+    }else{
+      note.textContent = decks.length ? "Nothing to buy. Every deck is covered." : "Add a deck to see what to buy.";
+      list.textContent = ""; list.hidden = true; copy.disabled = true;
+    }
+  }
+
+  // Deck view: rows are built when the deck's lists change and updated in place otherwise.
+  var tabsEl = document.getElementById("tabs");
+  var catsEl = document.getElementById("cats");
+  var listsEl = document.getElementById("lists");
+  var filtersEl = document.getElementById("filters");
+  var filterBtns = [];
+  [["all", "Everything"], ["buy", "Still to buy"], ["done", "Already have"]].forEach(function(f){
+    var b = el("button", null, f[1]);
+    b.type = "button";
+    b.addEventListener("click", function(){ filter = f[0]; savePrefs(); render(); });
+    filterBtns.push({b:b, v:f[0]});
+    filtersEl.appendChild(b);
+  });
+
+  function buildDeck(deck){
+    var merged = mergeDeck(deck);
+    view.deckId = deck.id;
+    view.sig = deck._sig + "|" + deck.name;
+    view.rows = {};
+    var id = deck.id;
+
+    tabsEl.replaceChildren();
+    view.tabs = [];
+    if(deck.lists.length > 1){
+      [{label:"All lists", i:-1}].concat(deck.lists.map(function(l, i){ return {label:l.name, i:i}; })).forEach(function(tb){
+        var b = el("button", null, tb.label);
+        b.type = "button";
+        b.addEventListener("click", function(){ setTarget(id, tb.i); });
+        view.tabs.push({b:b, i:tb.i});
+        tabsEl.appendChild(b);
+      });
+    }
+
+    catsEl.replaceChildren();
+    view.cats = {};
+    CAT_ORDER.forEach(function(cat){
+      var cards = merged.cards.filter(function(c){ return c.cat === cat; });
+      if(!cards.length) return;
+      var sec = el("section", "cat");
+      var h = el("h2");
+      h.appendChild(document.createTextNode(CAT_LABEL[cat]));
+      var n = el("span", "n");
+      h.appendChild(n);
+      var ul = el("ul");
+      sec.append(h, ul);
+      catsEl.appendChild(sec);
+      view.cats[cat] = {sec:sec, n:n};
+      cards.forEach(function(c){
+        var li = el("li", "card");
+        var need = el("span", "need"); need.setAttribute("aria-hidden", "true");
+        var info = el("div", "info");
+        var name = el("span", "name", pretty(c.name));
+        var ver = el("span", "ver", verText(deck, c));
+        var sp = el("span", "spread");
+        var link = el("a", "find", "Search TCGplayer");
+        link.href = "https://www.tcgplayer.com/search/pokemon/product?productLineName=pokemon&q=" + encodeURIComponent(c.buy) + "&view=grid";
+        link.target = "_blank"; link.rel = "noopener";
+        info.append(name, ver, sp, link);
+        var ctrl = el("div", "ctrl");
+        var step = el("div", "stepper");
+        var minus = el("button", null, "\u2212"); minus.type = "button"; minus.setAttribute("aria-label", "One fewer " + c.name);
+        var out = el("output");
+        var plus = el("button", null, "+"); plus.type = "button"; plus.setAttribute("aria-label", "One more " + c.name);
+        step.append(minus, out, plus);
+        var fill = el("button", "link", "Have all"); fill.type = "button";
+        fill.setAttribute("aria-label", "I have all the " + c.name + " I need");
+        ctrl.append(step, fill);
+        var status = el("div", "status");
+        li.append(need, info, ctrl, status);
+        ul.appendChild(li);
+        var key = c.key;
+        minus.addEventListener("click", function(){ var d = findDeck(id); if(d) setHave(id, key, (d.have[key] || 0) - 1); });
+        plus.addEventListener("click", function(){ var d = findDeck(id); if(d) setHave(id, key, Math.min(c.max, d.have[key] || 0) + 1); });
+        fill.addEventListener("click", function(){
+          var d = findDeck(id); if(!d) return;
+          setHave(id, key, Math.max(d.have[key] || 0, needOf(c, targetOf(d))));
+        });
+        view.rows[key] = {card:c, li:li, need:need, sp:sp, link:link, minus:minus, plus:plus, out:out, fill:fill, status:status};
+      });
+    });
+
+    listsEl.replaceChildren();
+    deck.lists.forEach(function(l, i){
+      var li = el("li");
+      li.appendChild(el("span", "lname", l.name));
+      li.appendChild(el("span", "lcount", plural(merged.totals[i], "card")));
+      var edit = el("button", "link", "Edit"); edit.type = "button";
+      edit.setAttribute("aria-label", "Edit " + l.name);
+      edit.addEventListener("click", function(){ editList(id, i); });
+      li.appendChild(edit);
+      if(deck.lists.length > 1){
+        var rm = el("button", "link warn", "Remove"); rm.type = "button";
+        rm.setAttribute("aria-label", "Remove " + l.name);
+        rm.addEventListener("click", function(){ removeList(id, i); });
+        li.appendChild(rm);
+      }
+      listsEl.appendChild(li);
+    });
+  }
+
+  function renderDeck(deck){
+    homeEl.hidden = true; deckEl.hidden = false; backEl.hidden = false;
+    titleEl.textContent = deck.name;
+    document.title = deck.name + " \u2013 Deck tracker";
+    var merged = mergeDeck(deck);
+    if(view.deckId !== deck.id || view.sig !== deck._sig + "|" + deck.name) buildDeck(deck);
+    var t = targetOf(deck);
+
+    view.tabs.forEach(function(tb){ tb.b.setAttribute("aria-pressed", String(tb.i === t)); });
+    filterBtns.forEach(function(f){ f.b.setAttribute("aria-pressed", String(f.v === filter)); });
+    var about = document.getElementById("about");
+    if(deck.lists.length > 1){
+      about.hidden = false;
+      about.textContent = t < 0
+        ? "Enough copies to build any one of these " + deck.lists.length + " lists. Cards the lists share are only counted once."
+        : "Counting only what " + deck.lists[t].name + " needs. Your counts stay the same when you switch.";
+    }else about.hidden = true;
+
+    var catNeed = {}, catShown = {}, shown = 0, total = 0, got = 0;
+    merged.cards.forEach(function(c){
+      var r = view.rows[c.key];
+      if(!r) return;
+      var need = needOf(c, t), h = haveOf(deck, c), buy = Math.max(0, need - h);
+      total += need; got += Math.min(h, need);
+      catNeed[c.cat] = (catNeed[c.cat] || 0) + need;
+      var show = need > 0 && (filter === "all" || (filter === "buy" ? buy > 0 : buy === 0));
+      r.li.hidden = !show;
+      if(show){ catShown[c.cat] = true; shown++; }
+      r.need.textContent = need;
+      r.out.textContent = h;
+      r.out.setAttribute("aria-label", "You have " + h + " of " + need);
+      r.minus.disabled = h <= 0;
+      r.plus.disabled = h >= c.max;
+      r.fill.disabled = h >= need;
+      r.link.hidden = buy === 0;
+      r.sp.textContent = t < 0 ? spread(deck, c) : "";
+      r.sp.hidden = !r.sp.textContent;
+      r.li.classList.toggle("complete", buy === 0);
+      r.status.innerHTML = buy > 0 ? '<span class="buy">Buy ' + buy + '</span>' : '<span class="got">' + CHECK + 'Done</span>';
+    });
+    Object.keys(view.cats).forEach(function(cat){
+      view.cats[cat].n.textContent = plural(catNeed[cat] || 0, "card");
+      view.cats[cat].sec.hidden = !catShown[cat];
+    });
+    var empty = document.getElementById("empty");
+    if(!shown){
+      empty.hidden = false;
+      empty.textContent = filter === "buy" ? "Nothing left to buy. Every card is covered."
+        : filter === "done" ? "No finished cards yet. Tap + on a card when you find a copy in your collection."
+        : "This deck has no cards yet. Edit a list below to add some.";
+    }else empty.hidden = true;
+
+    renderSlots(deck, merged, t);
+
+    var left = total - got;
+    var summary = document.getElementById("summary");
+    summary.replaceChildren();
+    if(total && !left) summary.append("You have all ", el("strong", null, String(total)), " cards. Time to sleeve up.");
+    else summary.append("You have ", el("strong", null, String(got)), " of the " + total + " cards. ", el("strong", null, String(left)), " left to buy.");
+
+    var shop = shoppingLines([deck]);
+    var scope = deck.lists.length > 1 ? (t < 0 ? "all lists" : deck.lists[t].name) : "this deck";
+    var note = document.getElementById("shop-note");
+    var list = document.getElementById("shop-list");
+    var copy = document.getElementById("copy");
+    if(shop.lines.length){
+      note.textContent = plural(shop.count, "card") + " across " + plural(shop.lines.length, "name") + " for " + scope + ". Copy this and paste it into TCGplayer Mass Entry.";
+      list.textContent = shop.lines.join("\n"); list.hidden = false; copy.disabled = false;
+    }else{
+      note.textContent = "Nothing to buy for " + scope + ". You already have every card.";
+      list.textContent = ""; list.hidden = true; copy.disabled = true;
+    }
+  }
+
+  function renderSlots(deck, merged, t){
+    var slotsEl = document.getElementById("slots");
+    var frag = document.createDocumentFragment(), now = new Set();
+    merged.cards.forEach(function(c){
+      var need = needOf(c, t), h = haveOf(deck, c);
+      for(var i = 0; i < need; i++){
+        var s = el("span", "slot");
+        s.title = pretty(c.name);
+        if(i < h){
+          var k = c.key + ":" + i;
+          s.classList.add("have");
+          now.add(k);
+          if(prevFilled && !prevFilled.has(k)) s.classList.add("just");
+        }
+        frag.appendChild(s);
+      }
+    });
+    slotsEl.replaceChildren(frag);
+    prevFilled = now;
+  }
+
+  // ---------------------------------------------------------------- dialogs for decks and lists
+  function editList(deckId, i){
+    var deck = findDeck(deckId); if(!deck) return;
+    var l = deck.lists[i];
+    openDialog({
+      title:"Edit " + l.name, submit:"Save list", preview:true,
+      fields:[{id:"name", label:"List name", value:l.name}, {id:"text", label:"Deck list", area:true, value:l.text}],
+      onSubmit:function(v){
+        var d = findDeck(deckId); if(!d || !d.lists[i]) return;
+        d.lists[i] = {name:v.name.trim().slice(0, 60) || l.name, text:v.text};
+        changedDeck(d, "full");
+        render();
+      }
+    });
+  }
+  function removeList(deckId, i){
+    var deck = findDeck(deckId); if(!deck) return;
+    openDialog({
+      title:"Remove " + deck.lists[i].name + "?", danger:true, submit:"Remove list",
+      body:"Your counts stay. Cards only this list used will drop off the tracker.",
+      onSubmit:function(){
+        var d = findDeck(deckId); if(!d || d.lists.length < 2) return;
+        d.lists.splice(i, 1);
+        if(d.target === i) d.target = -1;
+        else if(d.target > i) d.target -= 1;
+        changedDeck(d, "full");
+        render();
+      }
+    });
+  }
+
+  document.getElementById("add-deck").addEventListener("click", function(){
+    openDialog({
+      title:"Add a deck", submit:"Add deck", preview:true,
+      body:"In Pokémon TCG Live, open the deck and use Export to copy it, then paste it here.",
+      fields:[
+        {id:"name", label:"Deck name", placeholder:"Like \u201cDragapult ex\u201d"},
+        {id:"list", label:"List name", value:"List 1"},
+        {id:"text", label:"Deck list", area:true, placeholder:PASTE_HINT}
+      ],
+      onSubmit:function(v){
+        if(!v.name.trim()) return "Give the deck a name.";
+        if(!parseList(v.text).total) return "Paste a deck list with at least one card.";
+        addDeck(v.name.trim().slice(0, 80), v.list.trim().slice(0, 60) || "List 1", v.text);
+      }
+    });
+  });
+  document.getElementById("add-list").addEventListener("click", function(){
+    var deck = findDeck(view.deckId); if(!deck) return;
+    if(deck.lists.length >= 12){
+      openDialog({title:"This deck has 12 lists", body:"Remove a list before adding another.", submit:"OK", onSubmit:function(){}});
+      return;
+    }
+    openDialog({
+      title:"Add a list to " + deck.name, submit:"Add list", preview:true,
+      body:"Paste another version of this deck. The tracker will collect enough cards to build any one of the lists.",
+      fields:[{id:"name", label:"List name", value:"List " + (deck.lists.length + 1)}, {id:"text", label:"Deck list", area:true, placeholder:PASTE_HINT}],
+      onSubmit:function(v){
+        var d = findDeck(deck.id); if(!d) return;
+        if(!parseList(v.text).total) return "Paste a deck list with at least one card.";
+        d.lists.push({name:v.name.trim().slice(0, 60) || "List " + (d.lists.length + 1), text:v.text});
+        changedDeck(d, "full");
+        render();
+      }
+    });
+  });
+  document.getElementById("rename").addEventListener("click", function(){
+    var deck = findDeck(view.deckId); if(!deck) return;
+    openDialog({
+      title:"Rename deck", submit:"Save name",
+      fields:[{id:"name", label:"Deck name", value:deck.name}],
+      onSubmit:function(v){
+        var d = findDeck(deck.id); if(!d) return;
+        if(!v.name.trim()) return "Give the deck a name.";
+        d.name = v.name.trim().slice(0, 80);
+        changedDeck(d, "full");
+        render();
+      }
+    });
+  });
+  document.getElementById("reset").addEventListener("click", function(){
+    var deck = findDeck(view.deckId); if(!deck) return;
+    openDialog({
+      title:"Set every count to zero?", danger:true, submit:"Clear counts",
+      body:"This clears the copies you\u2019ve entered for " + deck.name + ". The lists stay.",
+      onSubmit:function(){
+        var d = findDeck(deck.id); if(!d) return;
+        Object.keys(d.have).forEach(function(k){ d.have[k] = 0; });
+        changedDeck(d, "full");
+        prevFilled = null;
+        render();
+      }
+    });
+  });
+  document.getElementById("delete").addEventListener("click", function(){
+    var deck = findDeck(view.deckId); if(!deck) return;
+    openDialog({
+      title:"Delete " + deck.name + "?", danger:true, submit:"Delete deck",
+      body:"Its lists and counts will be removed.",
+      onSubmit:function(){ var d = findDeck(deck.id); if(d) deleteDeck(d); }
+    });
+  });
+
+  document.getElementById("export").addEventListener("click", function(){
+    var data = JSON.stringify({app:"deck-tracker", version:2, seedDismissed:state.seedDismissed, decks:allDecks().map(function(d){ var s = serialize(d); s.id = d.id; return s; })});
+    openDialog({
+      title:"Your data", submit:"Copy", cancel:"Close", selectAll:"data",
+      body:"Copy this text, then use Load data in the other browser or copy of the page.",
+      fields:[{id:"data", label:"Decks and counts", area:true, value:data, readonly:true}],
+      onSubmit:async function(){
+        var ok = await copyText(data);
+        if(!ok) return "Couldn\u2019t copy automatically. Select the text above and copy it.";
+      }
+    });
+  });
+  document.getElementById("import").addEventListener("click", function(){
+    openDialog({
+      title:"Load data", submit:"Load",
+      body:"Paste text from Copy my data. Any deck that\u2019s already here is replaced by the pasted version, and your other decks stay.",
+      fields:[{id:"data", label:"Decks and counts", area:true}],
+      onSubmit:function(v){
+        var obj;
+        try{ obj = JSON.parse(v.data); }catch(e){ return "That text isn\u2019t data from this page. Copy it again with Copy my data."; }
+        if(!obj || !Array.isArray(obj.decks)) return "That text isn\u2019t data from this page. Copy it again with Copy my data.";
+        var n = 0;
+        obj.decks.forEach(function(raw){
+          var d = sanitizeDeck(raw && raw.id, raw);
+          if(!d) return;
+          var existing = state.decks[d.id];
+          d.persisted = !!(existing && existing.persisted);
+          if(d.id === SEED_ID) seedCache = null;
+          state.decks[d.id] = d;
+          W("deck-" + d.id).full = true;
+          commit("deck-" + d.id, 0);
+          n++;
+        });
+        if(obj.seedDismissed && !state.seedDismissed){
+          state.seedDismissed = true;
+          W("settings").full = true;
+          commit("settings", 0);
+        }
+        if(!n && !obj.seedDismissed) return "No decks found in that text.";
+        saveLocal();
+        render();
+      }
+    });
+  });
+
+  wireCopy(document.getElementById("copy"), document.getElementById("shop-list"), document.getElementById("copied"));
+  wireCopy(document.getElementById("all-copy"), document.getElementById("all-shop-list"), document.getElementById("all-copied"));
+
+  window.addEventListener("hashchange", render);
+
+  loadLocal();
+  render();
+  connect();
+})();
+</script>
+</body>
+</html>
